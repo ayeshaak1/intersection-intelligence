@@ -20,7 +20,7 @@ import numpy as np
 
 from .config import load_config, read_json, write_json
 
-STAGES = ["track", "register", "calibrate", "trajectories", "export"]
+STAGES = ["track", "register", "calibrate", "trajectories", "crossings", "export"]
 
 
 def stage_track(cfg):
@@ -73,6 +73,32 @@ def stage_trajectories(cfg):
     write_json(cfg["_out"] / "trajectories_clean.json", out_clean)
     write_json(cfg["_out"] / "trajectories_report.json", report, indent=2)
     print("trajectories:", report["summary"])
+
+
+def stage_crossings(cfg):
+    from .config import PROJECT_ROOT
+    from .crossings import find_crossings
+    segs = read_json(cfg["_out"] / "trajectories_clean.json")["segments"]
+    rp = PROJECT_ROOT / "configs" / f"{cfg['name']}_review.json"
+    rv = read_json(rp) if rp.exists() else {}
+    res = find_crossings(segs, cfg.get("crossings"), rv.get("tracks", {}))
+    seen = rv.get("events_reviewed_on_video", {})
+    for e in res["events"]:
+        key = f"{e['segment_a']}|{e['segment_b']}"
+        e["review"]["event_reviewed_on_video"] = key in seen
+        e["review"]["evidence"] = seen.get(key)
+    # order: reviewed on video, then identity-verified, then the rest (each by time)
+    res["events"].sort(key=lambda e: (not e["review"]["event_reviewed_on_video"],
+                                      not e["review"]["both_tracks_verified"], min(e["t_a"], e["t_b"])))
+    for k, e in enumerate(res["events"]):
+        e["event_id"] = f"E{k + 1:03d}"
+    write_json(cfg["_out"] / "crossings.json", res, indent=1)
+    ev = res["events"]
+    print(f"crossings: {len(ev)} events ({sum(e['review']['both_tracks_verified'] for e in ev)} with both tracks verified);",
+          "diagnostics:", res["diagnostics"])
+    for e in ev[:8]:
+        print("  ", e["event_id"], e["segment_a"], "x", e["segment_b"], f"gap {e['gap_s']:.2f}s angle {e['angle_deg']}",
+              "verified" if e["review"]["both_tracks_verified"] else "")
 
 
 def stage_export(cfg):

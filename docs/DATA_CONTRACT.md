@@ -1,4 +1,4 @@
-# Data contract — `scene.json` (schema 0.1.0, DRAFT)
+# Data contract — `scene.json` (schema 0.2.0, DRAFT)
 
 Produced by `src/export.py` (`python -m src.process_video <config> --stages export`) at
 `outputs/<scene>/scene.json`. Consumed by the Phase 3 static dashboard. The schema is a
@@ -28,7 +28,10 @@ No field contains metres, km/h, PET, TTC or any safety score.
 | `registration` | object | method, summary, `frames[]` |
 | `calibration` | object | `H_cal`, `H_cal_inv`, validation, ROI/exclusions in px and nu, `view_bounds_nu` |
 | `tracks[]` | array | cleaned trajectory **segments** |
-| `events[]` | array | empty in Phase 1; crossing events are added in Phase 2 |
+| `events[]` | array | observed crossing events (Phase 2), see below |
+| `events_definition` | string | plain-language definition and disclaimers to show in the UI |
+| `crossing_params` | object | heuristic thresholds used to find events |
+| `simulation` | object | what-if model formula, inverse, ranges and assumptions |
 | `pipeline` | object | detection/tracking/trajectory parameters and summary counts |
 
 ### Coordinate chain
@@ -67,10 +70,38 @@ plane data on that frame's video and should show "registration unavailable".
 Lookup at time t: binary-search `samples.t`, then linearly interpolate between neighbours
 (samples are one frame apart, so this never bridges a gap the pipeline did not already bridge).
 
+### `registration.frame_status_counts`
+
+`{reference: 1, ok: 671, failed: 157}` for Villahermosa (sum = 829 decoded frames).
+
+### `events[k]` (schema 0.2.0)
+
+| Field | Meaning |
+|---|---|
+| `event_id` | `E001`…; video-reviewed events first, then identity-verified, then by time |
+| `segment_a`, `segment_b`, `track_a`, `track_b`, `category_a/b` | the two road users (different tracks) |
+| `point_nu` | crossing point in the road plane |
+| `t_a`, `t_b` | observed time each user reached the point (s, interpolated between frames) |
+| `gap_s` | `|t_a − t_b|`, the observed point-arrival time gap (s) |
+| `first` | `"a"` or `"b"`, who arrived first |
+| `angle_deg` | angle between the paths as undirected lines, 0–90° |
+| `n_merged` | number of raw intersection points merged into this event (jitter dedup) |
+| `review` | `{track_a, track_b, both_tracks_verified, event_reviewed_on_video, evidence}` |
+
+### `simulation`
+
+`t_new = t_start + (t_original − t_start) / speed_multiplier + entry_delay`, with `t_start` = the
+user's `tracks[].t_start`. To animate a simulated user at display time τ, show its observed position at
+`t_original = t_start + (τ − t_start − entry_delay) · speed_multiplier`. Nothing is drawn when that falls
+outside `[t_start, t_end]`. The simulated gap for an event is `|t_new_a − t_new_b|`. Observed data are
+never modified. Assumptions (paths fixed, no reactions, relative multipliers only) are listed in the
+file and must be shown in the UI.
+
 ### `calibration`
 
 `status` = `"approximate_normalized_not_metric"`; `assumption` states the camera model
-(level horizon, assumed focal length). `validation` holds the independent parallel-line test.
+(level horizon, assumed focal length); `units` repeats that nu are not metres; `uncertainty` gives the
+assumed focal length, the sensitivity range, the independent parallel-line result and the contact-point offset. `validation` holds the independent parallel-line test.
 `exclusion_polygons_nu` mark below-grade roadways that are not on the road plane.
 
 ## Files that are not part of the contract

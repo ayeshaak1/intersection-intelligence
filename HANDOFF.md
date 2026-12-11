@@ -4,11 +4,15 @@ Project continuity document. Read this first when resuming work, then `PROJECT_B
 
 ## Status (2026-12-11)
 
-- Phase 0 (feasibility) — complete.
-- Phase 0B (scope correction, footage) — complete, approved.
-- **Phase 1 (detection, tracking, registration, calibration, trajectories) — complete, awaiting
-  user approval.** Do not start Phase 2 (crossing analysis, simulation) without approval.
-- Nothing committed. No remote.
+- Phase 0, 0B — complete. Phase 1 — approved; checkpoint commit `eb41f7b` (local, no remote).
+- **Phase 2 (crossing analysis + what-if simulation) — complete, awaiting approval. Not committed.**
+  Do not start Phase 3 (dashboard) without approval.
+- **Scope rule (user, overrides earlier instructions):** weekend portfolio project. Simplest correct
+  solution, no new infrastructure or dependencies, essential tests only, document rather than solve
+  non-critical limitations. Remaining time box: dashboard 3 h; testing, README and deploy prep 1 h.
+  Definition of done: real footage with tracks, synchronized bird's-eye view, selectable crossing
+  events with gaps, interactive speed/delay simulation, polished UI, reproducible repo with attribution,
+  and a 30–45 s demo.
 
 ## Scope (authoritative: `PROJECT_BRIEF.md`)
 
@@ -59,12 +63,15 @@ verified metric calibration. Unique track IDs are not vehicle counts.
 | `src/registration.py` | Per-frame ORB+RANSAC registration to frame 0, gates, landmark validation | yes |
 | `src/calibration.py` | Vanishing-point calibration, validation, contact points, Region | yes |
 | `src/trajectories.py` | Raw observations → validated, segmented, interpolated, smoothed segments | yes |
-| `src/export.py` | `scene.json` (schema 0.1.0, contract in `docs/DATA_CONTRACT.md`) | yes |
-| `src/process_video.py` | Pipeline CLI (stages) | yes |
+| `src/export.py` | `scene.json` (schema 0.2.0, contract in `docs/DATA_CONTRACT.md`) | yes |
+| `src/process_video.py` | Pipeline CLI (stages: track, register, calibrate, trajectories, crossings, export) | yes |
+| `src/crossings.py` | Exact piece-wise path intersection, arrival times, angles, dedup, filters | yes |
+| `src/simulation.py` | What-if timing model (reference implementation for the dashboard) | yes |
+| `tests/fixtures/villahermosa_focus_segments.json` | 4 reviewed segments for regression (CC BY-SA derived, attributed) | yes |
 | `scripts/calibrate.py` | Point picker (`pick`) and calibration render/validation (`verify`) | yes |
 | `scripts/review_tracks.py` | Annotated clips, filmstrips, bird's-eye, registration overlays | yes |
 | `experiments/phase1_*.py` | Tracker tuning, tuning analysis, road-plane crossing feasibility | yes |
-| `tests/` | 34 unit tests (registration, calibration/geometry, trajectories) | yes |
+| `tests/` | 59 unit tests (registration, calibration/geometry, tracking config, trajectories, crossings, simulation) | yes |
 | `outputs/villahermosa/` | Pipeline outputs, `scene.json`, `review/` evidence | no |
 
 ## Phase 0B findings (summary — details in docs/LEARNING.md §0B)
@@ -103,11 +110,18 @@ verified metric calibration. Unique track IDs are not vehicle counts.
 - Candidate events in the road plane (Phase 2 will finalize): 12×586 2.49 s / 48.9°, 12×66 5.52 s /
   55.3°, 12×64 4.19 s / 41.9°. Stable across contact point, focal length and smoothing.
 
+## Phase 2 results (details: docs/LEARNING.md §2)
+
+- 23 crossing events (angle ≥ 30°). E001–E003 are reviewed on video and identity-verified:
+  12×66 5.52 s / 55.3°, 12×586 2.49 s / 48.9°, 12×64 4.19 s / 41.9°. E004 (12×244) has identity verified only.
+- Simulation: `t_new = t_start + (t − t_start)/k + d`; fixed paths, no reactions; observed data immutable.
+- `scene.json` schema 0.2.0 includes events, crossing params and the simulation model with assumptions.
+
 ## Commands
 
 ```
 .venv/Scripts/python.exe -m src.process_video configs/villahermosa.json --stages all      # ~5 min CPU
-.venv/Scripts/python.exe -m src.process_video configs/villahermosa.json --stages calibrate,trajectories,export
+.venv/Scripts/python.exe -m src.process_video configs/villahermosa.json --stages calibrate,trajectories,crossings,export   # ~35 s, no video work
 .venv/Scripts/python.exe experiments/phase1_crossing_check.py
 .venv/Scripts/python.exe scripts/review_tracks.py configs/villahermosa.json
 .venv/Scripts/python.exe scripts/calibrate.py verify configs/villahermosa.json
@@ -122,12 +136,12 @@ Use `PYTHONIOENCODING=utf8` in Git Bash if the console raises a cp1252 encoding 
 | detection (YOLO11n @1280) | p50 189 ms/frame, p95 244 |
 | tracking (ByteTrack) | p50 18 ms/frame |
 | registration | p50 65 ms/frame (~67 s total) |
-| calibrate / trajectories / export | 1 s / 26 s / 1 s |
+| calibrate / trajectories / crossings / export | 1 s / 26 s / 7 s / 1 s |
 
 ## Open items for Phase 2+
 
-- Crossing detection in `src/` (all intersection points, road-plane angles, configurable heuristics),
-  what-if simulation, events in `scene.json`.
+- Phase 3: React + TS + Vite static dashboard reading `scene.json` and a short web-encoded clip
+  (frame times from `video.frame_times_s`).
 - Optional: keyframe re-anchoring to recover the zoomed tail; vectorize trajectory projection.
 - Licensing: code AGPL-3.0 (proposed); derived Villahermosa media CC BY-SA 4.0 with attribution
   (see `data/DATA_SOURCES.md`).

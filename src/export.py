@@ -14,6 +14,7 @@ import numpy as np
 from . import SCHEMA_VERSION
 from .config import PROJECT_ROOT, read_json, write_json
 from .geometry import apply_homography
+from .simulation import MULTIPLIER_RANGE
 
 
 def _flat(H):
@@ -82,7 +83,23 @@ def export_scene(cfg: dict) -> pathlib.Path:
                                            round(float(xs.max()), 3), round(float(ys.max()), 3)]},
         "tracks": [],
         "events": [],
-        "events_note": "Crossing events are produced in Phase 2.",
+        "events_definition": ("Observed crossing events: points where the road-plane paths of two different "
+                              "road users intersect. gap_s = |t_a - t_b| is the observed point-arrival time gap "
+                              "in seconds. It is not post-encroachment time, time-to-collision, a collision "
+                              "probability or a safety score. review.both_tracks_verified refers to manual identity "
+                              "review of the two tracks, not to validation of the event."),
+        "crossing_params": None,
+        "simulation": {
+            "model": "t_new = t_start + (t_original - t_start) / speed_multiplier + entry_delay",
+            "inverse": "t_original = t_start + (tau - t_start - entry_delay) * speed_multiplier",
+            "t_start": "first sample time of the user's segment (tracks[].t_start)",
+            "speed_multiplier_range": list(MULTIPLIER_RANGE),
+            "entry_delay_range_s": [-5.0, 5.0],
+            "assumptions": ["Paths are fixed: a simulated user follows its observed path exactly.",
+                            "Road users do not react to the simulated change; the other user keeps its observed timing.",
+                            "speed_multiplier is relative and dimensionless; no physical speeds are measured.",
+                            "Outputs are simulated arrival-time gaps only, not collision predictions or safety measures."],
+        },
         "pipeline": {"detection": cfg["detection"], "tracking": cfg["tracking"], "trajectories": cfg["trajectories"],
                      "trajectory_summary": rep["summary"]},
     }
@@ -95,6 +112,11 @@ def export_scene(cfg: dict) -> pathlib.Path:
                         "interpolated": s["interpolated"], "conf": s["conf"]},
             "t_start": s["t"][0], "t_end": s["t"][-1],
             "quality": s["quality"], "review": {"status": r["status"], "notes": r.get("notes", "")}})
+    cpath = o / "crossings.json"
+    if cpath.exists():
+        cr = read_json(cpath)
+        scene["events"] = cr["events"]
+        scene["crossing_params"] = {k: v for k, v in cr["params"].items()}
     path = o / "scene.json"
     write_json(path, scene)
     return path

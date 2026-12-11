@@ -302,5 +302,15 @@
     "min_travel_plane": 0.05,
     "edge_margin_px": 4,
     "moving_min_displacement_plane": 0.15
+  },
+  "crossings": {
+    "min_angle_deg": 30.0,
+    "endpoint_exclusion_s": 0.5,
+    "heading_window_s": 0.5,
+    "dedup_nu": 0.05,
+    "dedup_s": 0.5,
+    "max_gap_s": 30.0,
+    "moving_only": true,
+    "_note": "heuristics, not validated thresholds; see docs/LEARNING.md Phase 2"
   }
 }

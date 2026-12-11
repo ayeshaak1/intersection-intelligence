@@ -9,19 +9,67 @@
     "unreviewed": "Not manually reviewed."
   },
   "tracks": {
-    "12":   {"status": "verified_continuous", "notes": "Dark-red car crawling east in the queue, 0.0-14.1 s; ends under tree occlusion (conf 0.13-0.16). Participates in all three candidate events."},
-    "586":  {"status": "verified_continuous", "notes": "Grey hatchback with light roof, 3.2-18.9 s, waits in side street then crosses track 12's path and turns onto the far road. Identity held across the 44-frame occlusion gap (frames 273-317) that A2 bridged; the white car behind it stays distinct. Phase 0B id 2108 (Phase 0B note called it white - corrected)."},
-    "66":   {"status": "verified_continuous", "notes": "White sedan, 0.0-11.1 s, side-street exit and turn. Phase 0B id 861 (fragmented into 2 ids there)."},
-    "64":   {"status": "verified_continuous", "notes": "White/silver car, 0.0-21.0 s, same side-street movement."},
-    "4":    {"status": "verified_continuous", "notes": "White sedan with markings, 0.0-15.7 s. Low histogram score at frame 301 is a global dip (5 tracks at once), not a switch."},
-    "577":  {"status": "verified_continuous", "notes": "Red car."},
-    "244":  {"status": "verified_continuous", "notes": "Red sedan; histogram dip at frame 302 is the same global dip."},
-    "1860": {"status": "verified_continuous", "notes": "White car."},
-    "2054": {"status": "verified_continuous", "notes": "White pickup."},
-    "2292": {"status": "verified_continuous", "notes": "Silver car, partially occluded at times."},
-    "1320": {"status": "verified_continuous", "notes": "White van."},
-    "2438": {"status": "verified_continuous", "notes": "Silver pickup; last crop partly occluded by a flag."},
-    "1229": {"status": "uncertain_late", "notes": "White passenger van; after ~19.8 s inside a queue of near-identical white vans. Late samples mostly fall after frame 645 (registration failed -> dropped)."},
-    "1534": {"status": "uncertain_late", "notes": "White passenger van; same cluster issue as 1229 after ~18.7 s."}
+    "12": {
+      "status": "verified_continuous",
+      "notes": "Dark-red car crawling east in the queue, 0.0-14.1 s; ends under tree occlusion (conf 0.13-0.16). Participates in all three candidate events."
+    },
+    "586": {
+      "status": "verified_continuous",
+      "notes": "Grey hatchback with light roof, 3.2-18.9 s, waits in side street then crosses track 12's path and turns onto the far road. Identity held across the 44-frame occlusion gap (frames 273-317) that A2 bridged; the white car behind it stays distinct. Phase 0B id 2108 (Phase 0B note called it white - corrected)."
+    },
+    "66": {
+      "status": "verified_continuous",
+      "notes": "White sedan, 0.0-11.1 s, side-street exit and turn. Phase 0B id 861 (fragmented into 2 ids there)."
+    },
+    "64": {
+      "status": "verified_continuous",
+      "notes": "White/silver car, 0.0-21.0 s, same side-street movement."
+    },
+    "4": {
+      "status": "verified_continuous",
+      "notes": "White sedan with markings, 0.0-15.7 s. Low histogram score at frame 301 is a global dip (5 tracks at once), not a switch."
+    },
+    "577": {
+      "status": "verified_continuous",
+      "notes": "Red car."
+    },
+    "244": {
+      "status": "verified_continuous",
+      "notes": "Red sedan; histogram dip at frame 302 is the same global dip."
+    },
+    "1860": {
+      "status": "verified_continuous",
+      "notes": "White car."
+    },
+    "2054": {
+      "status": "verified_continuous",
+      "notes": "White pickup."
+    },
+    "2292": {
+      "status": "verified_continuous",
+      "notes": "Silver car, partially occluded at times."
+    },
+    "1320": {
+      "status": "verified_continuous",
+      "notes": "White van."
+    },
+    "2438": {
+      "status": "verified_continuous",
+      "notes": "Silver pickup; last crop partly occluded by a flag."
+    },
+    "1229": {
+      "status": "uncertain_late",
+      "notes": "White passenger van; after ~19.8 s inside a queue of near-identical white vans. Late samples mostly fall after frame 645 (registration failed -> dropped)."
+    },
+    "1534": {
+      "status": "uncertain_late",
+      "notes": "White passenger van; same cluster issue as 1229 after ~18.7 s."
+    }
+  },
+  "events_reviewed_on_video": {
+    "_note": "Event-level review: contact sheet (every 10th frame) of the annotated clip outputs/villahermosa/review/candidate_<a>_x_<b>.mp4 inspected; both vehicles visibly pass the marked crossing point in the stated order (12x66: 66 at ~5 s, 12 at ~10 s; 12x586: 12 at ~11 s, 586 at ~13.6 s; 12x64: 12 at ~11.5 s, 64 at ~15.7 s).",
+    "12.0|586.2": "candidate_12_x_586.mp4",
+    "12.0|66.0": "candidate_12_x_66.mp4",
+    "12.0|64.0": "candidate_12_x_64.mp4"
   }
 }

@@ -544,3 +544,150 @@ the same boxes. Anything higher is rejected.
   re-anchoring, chaining with periodic re-registration, multi-scale features)
 - "Which parts did you build, and which came from libraries or pretrained models?"
 - "What is the complexity of your trajectory cleaning, and where is the real bottleneck?"
+
+---
+
+## Phase 2 — Crossing analysis and what-if simulation
+
+### 2.1 Purpose and data flow
+
+```
+trajectories_clean.json ──► src/crossings.py ──► crossings.json ──► src/export.py ──► scene.json (events + simulation model)
+                                  ▲
+configs/villahermosa_review.json ─┘  (track identity review + events reviewed on video)
+src/simulation.py: the what-if formula. Python is the reference implementation and test oracle; the dashboard uses the same formulas.
+```
+Run: `.venv/Scripts/python.exe -m src.process_video configs/villahermosa.json --stages crossings,export` (about 8 s;
+no video processing). Everything in Phase 2 is **[Ours]**, using NumPy only.
+
+### 2.2 Finding crossings: exact piece-by-piece intersection
+
+A trajectory segment is a polyline of samples, one frame apart. For two segments A and B of
+**different** tracks (moving segments only):
+
+1. **Bounding-box rejection.** If the boxes don't overlap, the pair can't cross. This removes most pairs cheaply.
+2. **Every piece of A against every piece of B**, vectorized as an (n−1)×(m−1) array. Each piece of A is
+   `p + u·r` and each piece of B is `q + v·s`, with u, v ∈ [0, 1). Solving `p + u r = q + v s` with the
+   2-D cross product `a×b = a_x b_y − a_y b_x` gives
+   `u = ((q−p)×s)/(r×s)` and `v = ((q−p)×r)/(r×s)`.
+   - It is a crossing if `r×s ≠ 0` and both parameters are in [0, 1).
+   - The half-open interval prevents double counting when the crossing falls exactly on a shared sample.
+3. **Arrival time** comes straight from the parameter: `t = t_i + u·(t_{i+1} − t_i)`. Linear interpolation
+   between two frames is exact under constant velocity within 1/30 s.
+   - Why not Shapely's `project`? It returns the *first* nearest point on the line, so for a path that
+     passes near the same place twice it can choose the wrong pass. Piece parameters are unambiguous.
+   - Phase 1's check used Shapely + `project`. The two implementations agree to 0.001 s on all three
+     reviewed events, which is a useful cross-check.
+4. **All intersections are kept**, so a pair can produce several events (tested with a sine path crossing a line 3 times).
+
+**Special cases:**
+
+| Case | Handling |
+|---|---|
+| parallel pieces (`r×s = 0`, not collinear) | no intersection |
+| collinear overlap (same lane, following) | counted as `overlaps` in diagnostics; not an event (no single crossing point) |
+| touching at an end of a segment | excluded by the endpoint rule (both arrivals must be ≥ 0.5 s from segment ends); start and end samples are the least reliable |
+| zero-length pieces (stopped vehicle) | `r×s = 0`, so never a crossing; heading needs a displacement, otherwise skipped (`no_heading`) |
+| same track, different segments | never compared (no identity stitching, no self-crossings) |
+
+**Crossing angle.** The direction of travel is the displacement over ±0.5 s around the arrival time,
+which is less noisy than one 1/30 s piece. The angle is `arccos(|h_a·h_b|)` ∈ [0°, 90°], i.e. between
+undirected lines. Events below 30° are filtered out: they are near-parallel merges or same-lane
+interactions, where "crossing point" is ill-defined.
+
+**Deduplication.** Jitter can make two paths cross 2–3 times within a few hundredths of a unit. Candidates
+of the same pair within 0.05 nu of each other *and* within 0.5 s in both arrival times are merged into one
+event; the earliest is kept and `n_merged` records how many. Separate real crossings (e.g. a path that
+weaves) differ in time and stay separate.
+
+All thresholds (`min_angle_deg` 30, `endpoint_exclusion_s` 0.5, `heading_window_s` 0.5, `dedup_nu` 0.05,
+`dedup_s` 0.5, `max_gap_s` 30) are **heuristics** in `configs/villahermosa.json → crossings`, not
+validated values.
+
+**Complexity:** O(P·n·m) for P pairs that pass the bounding-box test, each with n and m samples. For
+Villahermosa: 173 moving segments, 1,813 raw intersection points, 7 s total.
+Alternatives: a sweep-line (Bentley–Ottmann) or an R-tree would scale to many more tracks; not needed at this size.
+
+### 2.3 Results (Villahermosa, centre contact point, f = 1070 px)
+
+1,813 raw intersection points → 644 removed by the endpoint rule → 643 merged as duplicates → 503 below 30°
+→ **23 events**. Four have both tracks identity-verified, and three were also checked on the annotated clips:
+
+| Event | Pair | First | Gap | Angle | Review |
+|---|---|---|---|---|---|
+| E001 | 12 × 66 | 66 (4.62 s) | 5.52 s | 55.3° | identity + event on video |
+| E002 | 12 × 586 | 12 (11.12 s) | 2.49 s | 48.9° | identity + event on video |
+| E003 | 12 × 64 | 12 (11.54 s) | 4.19 s | 41.9° | identity + event on video |
+| E004 | 12 × 244 | — | 5.62 s | 41.5° | identity only; event not reviewed |
+
+The other 19 events involve unreviewed tracks. They are kept in the data with their review flags, so the
+UI can show them as unreviewed.
+
+### 2.4 What-if simulation (`src/simulation.py`)
+
+For a road user with entry time `t_start` (first sample of its segment):
+
+`t_new = t_start + (t_original − t_start) / k + d`, where k is the speed multiplier (> 0) and d the entry delay (s).
+
+- This scales the user's whole observed motion in time about its entry moment. Stops and accelerations
+  keep their shape and are compressed (k > 1) or stretched (k < 1). The path is unchanged.
+- **Simulated gap** = `|t_new_a − t_new_b|`. `order_changed` flags when the other user now arrives first.
+- **Animation** uses the inverse: at display time τ, show the observed position at
+  `t_original = t_start + (τ − t_start − d)·k`. Show nothing outside the observed span (before simulated
+  entry, after simulated exit).
+
+**Assumptions** (exported in `scene.json → simulation.assumptions`):
+1. Paths are fixed.
+2. Nobody reacts: the other user keeps its observed timing.
+3. k is relative; there are no physical speeds.
+
+The output is a simulated arrival-time gap, never a collision prediction or risk score. Observed data are
+immutable: functions return new values, and tests assert the inputs are unchanged.
+
+**Why this model?** It is the simplest one that needs no physics. A constant-velocity re-simulation would
+need metric speeds, which we don't have, and would discard the real stop-and-go profile. Car-following or
+reaction models (e.g. IDM) would add parameters we can't calibrate from one clip.
+
+### 2.5 Tests (Phase 2)
+
+`tests/test_crossings.py` and `tests/test_simulation.py`. Expected values were computed by hand,
+independently of the code:
+- **Perpendicular:** A at 1 nu/s from the origin reaches (5,0) at t = 5; B enters at t = 2 at (5,−5) and reaches it at t = 7. Gap 2, angle 90°.
+- **45° crossing:** gap 2, B first.
+- **Three crossings of a sine path:** times π, 2π, 3π. The angle uses the ±0.5 s heading: `atan(2 sin 0.5) = 43.8°`.
+- **No events:** parallel paths; collinear following (overlap reported); touching at an endpoint; same-track segments.
+- **10° crossing:** filtered at 30°, found at 5°.
+- **Jitter:** a triple crossing collapses to 1 event with `n_merged = 3`.
+- **Simulation:** `0 + 5/2 + 1 = 3.5`; inverse round-trip; a 2 s delay closes a 2 s gap to 0; doubling B's speed gives `2 + 5/2 = 4.5` (order flips); invalid k is rejected; positions outside the span are None.
+- **Regression:** the three reviewed Villahermosa events from a 36 KB fixture of their four segments
+  (`tests/fixtures/`, CC BY-SA derived data, attributed). Gaps must match within 0.02 s and angles within 1°.
+
+### 2.6 Limitations (Phase 2)
+
+- Thresholds are heuristics. Results depend on cleaned paths that use the box centre, not true ground contact.
+- Angles inherit the calibration's few-degree shape uncertainty. Gaps hardly change (≤ 0.07 s across variants).
+- Only 3 events are reviewed on video, and only by contact sheet (every 10th frame).
+- The simulation is kinematic bookkeeping, not traffic behaviour. Real drivers would react.
+- Future work (not planned): event review for the remaining 20 events; interaction-aware simulation.
+
+### Knowledge check (Phase 2)
+
+1. Derive u and v for the intersection of two line pieces. What does `r×s = 0` mean geometrically?
+2. Why are piece intervals half-open, [0, 1)?
+3. Why compute arrival time from the piece parameter rather than projecting the point onto the whole path?
+4. Why is the crossing angle computed over ±0.5 s rather than from the two pieces that intersect?
+5. What does deduplication protect against, and how could it wrongly merge two real events?
+6. Write the simulated arrival time for k = 0.5, d = −1, t_start = 2, t_original = 6. (Answer: 2 + 4/0.5 − 1 = 9.)
+7. Why can't the simulator say whether a collision would have happened?
+
+### Interview questions
+
+- "How do you find every point where two trajectories cross, and what's the complexity?"
+- "How did you handle overlapping or parallel paths?"
+- "What does your 'gap' mean, and why isn't it post-encroachment time?" PET is defined on conflict areas
+  with vehicle extents and specific entry and exit times. Ours is point arrival of a reference point in
+  uncalibrated units, unvalidated against ground truth.
+- "Your what-if model ignores driver reaction. When is that acceptable?" For an explanatory visual of
+  timing sensitivity, yes; for any safety claim, no.
+- "How did you test geometry code without ground truth?" Synthetic cases with closed-form answers,
+  plus a regression on manually reviewed real events, plus an independent second implementation.
