@@ -1,0 +1,15 @@
+# Versions verified in the project-local .venv (Python 3.11.5, Windows, CPU only).
+# Install into a virtual environment only:
+#   python -m venv .venv
+#   .venv/Scripts/python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu torchvision==0.29.2+cpu
+#   .venv/Scripts/python.exe -m pip install -r requirements.txt
+# Licences: ultralytics AGPL-3.0; yolo11n.pt weights (downloaded by ultralytics on first use) AGPL-3.0.
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+ultralytics==8.4.233
+opencv-python==5.1.0.95
+numpy==2.4.6
+shapely==2.2.0
+lap==0.5.14
+matplotlib==3.11.2
+pytest==9.2.0

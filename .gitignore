@@ -1,0 +1,47 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/public/demo/*.mp4
+frontend/public/demo/*.webm
+
+# Model weights (downloaded at runtime; not committed)
+models/*
+!models/README.md
+*.pt
+*.onnx
+*.engine
+*.torchscript
+
+# Footage and generated outputs
+data/raw/
+data/interim/
+runs/
+outputs/
+*.mp4
+*.webm
+*.ogv
+*.avi
+*.mov
+*.log
+
+# Temporary sample images from smoke tests
+bus.jpg
+
+# Secrets and local config
+.env
+.env.*
+*.key
+secrets/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

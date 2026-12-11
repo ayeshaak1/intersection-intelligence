@@ -1,0 +1,306 @@
+{
+  "name": "villahermosa",
+  "video": "data/raw/villahermosa_1080p.webm",
+  "output_dir": "outputs/villahermosa",
+  "source": {
+    "type": "observed",
+    "title": "Ruiz Cortines y Paseo Tabasco",
+    "author": "ProtoplasmaKid",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "url": "https://commons.wikimedia.org/wiki/File:Ruiz_Cortines_y_Paseo_Tabasco.webm",
+    "modifications": "Re-encoded (Commons 1080p transcode), registered to a reference frame, annotated with detections and trajectories."
+  },
+  "detection": {
+    "weights": "yolo11n.pt",
+    "imgsz": 1280,
+    "conf": 0.1,
+    "iou": 0.7,
+    "classes": {
+      "0": "person",
+      "1": "bicycle",
+      "2": "car",
+      "3": "motorcycle",
+      "5": "bus",
+      "7": "truck"
+    }
+  },
+  "tracking": {
+    "tracker_type": "bytetrack",
+    "track_high_thresh": 0.25,
+    "track_low_thresh": 0.1,
+    "new_track_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.8,
+    "fuse_score": true
+  },
+  "registration": {
+    "reference_frame": 0,
+    "scale": 0.5,
+    "n_features": 4000,
+    "ransac_reproj_px": 2.0,
+    "mask_detections": true,
+    "box_mask_margin_px": 6,
+    "static_exclusion_polygons_px": [],
+    "min_inliers": 100,
+    "min_inlier_ratio": 0.25,
+    "max_median_residual_px": 3.0,
+    "max_scale_change": 0.25,
+    "max_corner_shift_px": 250,
+    "landmarks_px": [
+      [
+        "nw_crosswalk_west_end",
+        [
+          648,
+          577
+        ]
+      ],
+      [
+        "nw_lane_arrow",
+        [
+          648,
+          530
+        ]
+      ],
+      [
+        "sw_crosswalk_west_end",
+        [
+          708,
+          787
+        ]
+      ],
+      [
+        "central_island_west_tip",
+        [
+          910,
+          722
+        ]
+      ],
+      [
+        "central_island_east_tip",
+        [
+          1150,
+          658
+        ]
+      ],
+      [
+        "se_triangle_left_tip",
+        [
+          1260,
+          582
+        ]
+      ],
+      [
+        "se_triangle_top_tip",
+        [
+          1327,
+          551
+        ]
+      ],
+      [
+        "se_triangle_bottom_tip",
+        [
+          1310,
+          616
+        ]
+      ],
+      [
+        "w_lane_arrow_head",
+        [
+          550,
+          890
+        ]
+      ]
+    ],
+    "landmark_min_ncc": 0.7
+  },
+  "calibration": {
+    "method": "vanishing_point",
+    "contact_point": "center",
+    "focal_px": 1070,
+    "focal_px_sensitivity": [
+      900,
+      1300
+    ],
+    "principal_point_px": null,
+    "parallel_lines_px": [
+      [
+        [
+          810,
+          785
+        ],
+        [
+          917,
+          1022
+        ]
+      ],
+      [
+        [
+          985,
+          810
+        ],
+        [
+          1145,
+          1070
+        ]
+      ],
+      [
+        [
+          705,
+          800
+        ],
+        [
+          735,
+          887
+        ]
+      ]
+    ],
+    "parallel_lines_note": "Paseo Tabasco south leg: dashed lane line, underpass-side curb, west curb (all parallel on the road).",
+    "reference_points_px": [
+      [
+        646,
+        567
+      ],
+      [
+        707,
+        775
+      ]
+    ],
+    "reference_points_plane": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "reference_points_note": "Origin = west end of NW crosswalk band; (0,1) = west end of SW crosswalk band. 1 nu = their distance. Not metric.",
+    "validation_lines_px": {
+      "paseo_tabasco_parallel": [
+        [
+          [
+            810,
+            785
+          ],
+          [
+            917,
+            1022
+          ]
+        ],
+        [
+          [
+            590,
+            180
+          ],
+          [
+            765,
+            460
+          ]
+        ],
+        [
+          [
+            720,
+            220
+          ],
+          [
+            935,
+            430
+          ]
+        ]
+      ],
+      "crosswalks_nw_sw": [
+        [
+          [
+            646,
+            567
+          ],
+          [
+            752,
+            543
+          ]
+        ],
+        [
+          [
+            707,
+            775
+          ],
+          [
+            803,
+            735
+          ]
+        ]
+      ]
+    },
+    "assumption": "Pinhole camera, principal point at image centre, no lens distortion, zero roll (level horizon), focal length 1070 px assumed (typical drone ~84 deg HFOV); road locally planar.",
+    "roi_polygon_px": [
+      [
+        0,
+        260
+      ],
+      [
+        1919,
+        260
+      ],
+      [
+        1919,
+        1079
+      ],
+      [
+        0,
+        1079
+      ]
+    ],
+    "exclusion_polygons_px": {
+      "north_sunken_roadway": [
+        [
+          590,
+          180
+        ],
+        [
+          720,
+          215
+        ],
+        [
+          940,
+          428
+        ],
+        [
+          935,
+          445
+        ],
+        [
+          770,
+          472
+        ]
+      ],
+      "south_underpass": [
+        [
+          980,
+          805
+        ],
+        [
+          1205,
+          720
+        ],
+        [
+          1570,
+          1079
+        ],
+        [
+          1120,
+          1079
+        ]
+      ]
+    }
+  },
+  "trajectories": {
+    "max_interp_gap_frames": 5,
+    "smoothing_window": 7,
+    "min_duration_s": 1.0,
+    "min_travel_plane": 0.05,
+    "edge_margin_px": 4,
+    "moving_min_displacement_plane": 0.15
+  }
+}
