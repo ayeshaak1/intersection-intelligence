@@ -691,3 +691,190 @@ independently of the code:
   timing sensitivity, yes; for any safety claim, no.
 - "How did you test geometry code without ground truth?" Synthetic cases with closed-form answers,
   plus a regression on manually reviewed real events, plus an independent second implementation.
+
+---
+
+## Phase 3 — Static dashboard (React + TypeScript + Vite)
+
+### 3.1 Architecture
+
+No backend: `vite build` emits static files; the browser loads everything once.
+
+```
+scripts/prepare_demo_assets.py  (Python, no inference; reuses outputs/)
+  └─► frontend/public/demo/  scene.json · overlay.json (per-frame tracker boxes) · birdseye.jpg + birdseye.json · footage.webm
+frontend/src/
+  App.tsx            loads the 4 files, owns all state (time, selected event, sim params, view)
+  sim.ts             TypeScript port of src/simulation.py + time→position lookup
+  geom.ts            3×3 homography inverse / multiply / apply
+  components/
+    VideoPanel.tsx   <video> + <canvas> overlay: boxes, A/B labels, crossing point projected into the frame
+    BirdsEye.tsx     <canvas>: static layer (background, exclusions, all paths, events) + dynamic layer per frame
+    Timeline.tsx     SVG: playhead, observed + simulated arrival markers, failed-registration hatching, seek
+    EventPicker.tsx  three reviewed interactions as chips; other detections in a native <details>
+    ScenarioPanel.tsx  "Rewrite": vehicle toggle, speed/entry sliders, Original vs Alternative scenario, explanation
+```
+
+**State flows one way:** `App` holds the state and passes it down as props; components report changes
+through callbacks. No state library, router or chart library is needed for one screen. The only runtime
+dependencies are React and React DOM.
+
+### 3.2 Synchronization: the video is the master clock
+
+- `requestVideoFrameCallback` reports the exact media time of every presented frame, and that time is
+  stored as the app's `t`.
+- `seeked` and `timeupdate` cover seeking while paused.
+- `frame = floorIndex(frame_times_s, t)` is a binary search, O(log n).
+- Each segment's position at `t` is a binary search over its sample times, interpolated between two
+  neighbours that are one frame apart. Outside `[t_start, t_end]` nothing is drawn, so there are no
+  stale positions.
+- Video overlays use the raw tracker boxes. They are in video pixels, so they need no registration.
+- The crossing point on the video uses `p_image ~ H_reg[t]⁻¹ · H_cal⁻¹ · p_plane`, and is drawn only
+  when `H_reg[t]` exists.
+- On failed-registration frames, both panels show a banner and the bird's-eye view shows no observed
+  positions.
+
+**Performance:** about 300 trajectories are drawn once into an off-screen canvas, the *static layer*.
+Each frame copies it with one `drawImage` and adds the few moving elements. Redrawing every path 30
+times per second would be wasteful.
+
+### 3.3 Simulation data flow
+
+```
+slider → params {a, b}: {speed_multiplier k, entry_delay d}  (state in App)
+  → simulateEvent(event, t_start_a, t_start_b, a, b)         → simulated arrivals, gap, order (Comparison, Timeline)
+  → simulatedPosition(segment, τ = video time, p)            → dashed "SIM" ghost in the bird's-eye view
+        = observed position at t_original = t_start + (τ − t_start − d)·k
+```
+
+- The observed event and trajectories are never changed: every result is computed fresh from immutable inputs.
+- The video always shows the recording. Simulated data appear only as dashed amber elements labelled
+  SIMULATED, and the comparison strip shows the two side by side.
+- The speed slider is logarithmic (`k = 2^s`), so 0.5× and 2× sit symmetrically around 1×. It snaps to 0.05.
+- **Parity:** `src/sim.test.ts` (Vitest) reuses the hand-computed cases from `tests/test_simulation.py`.
+  For E002 with B at k = 1.5 and d = −2 s, the dashboard shows 10.96 s / 0.16 s / order changed; Python
+  gives 10.964 s / 0.156 s / order changed.
+
+### 3.4 UI redesign (portfolio presentation)
+
+The first version read like an internal monitoring tool. The redesign changes presentation only; the
+data, the maths and the components' logic are untouched.
+
+- **The story is the layout.** A headline ("What if two seconds could change everything?") and a one-line
+  pitch, followed by three numbered stages: 01 Reconstruct (footage and reconstructed scene), 02 Understand
+  (pick an interaction), 03 Rewrite (a full-width scenario panel).
+- **Plain language first, IDs second:** "Vehicle A / B", "Interaction 1–3", "Original / Alternative
+  scenario". Track IDs stay as secondary text.
+- **Visual hierarchy:**
+  - The footage keeps 16:9 at a fixed height, and the reconstruction takes the remaining width.
+  - In the reconstruction, the background is greyscale and dimmed (canvas `filter`), unrelated paths are
+    drawn at 7 % opacity, and the active paths are thick with a glow.
+  - The two video labels are small "A"/"B" tags on opposite corners, so they can't stack.
+- **Secondary material** (pipeline, formula, assumptions, limitations, metadata) lives in a native
+  `<details>`. Attribution and the motivation and limits line stay visible.
+- **Honest framing:** the motivation is proactive traffic-safety analysis, but the UI says plainly that
+  this explores timing only and does not predict accidents or score risk.
+- The layout fits a 1920×1080 viewport exactly (verified: scroll size 1920×1080).
+
+### 3.5 Perception view (photograph-free computed scene)
+
+The earlier top-down view warped frame 0 onto the road plane. A homography is only correct *on* that
+plane, so buildings, trees and vehicle bodies smeared outward, the far field was blurry and every vehicle
+in it was frozen. The perception view draws only tracked data (`BirdsEye.tsx`):
+
+- **Static layer:**
+  - a dark grid (0.25 / 1 nu);
+  - **observed traffic corridors**: every tracked position in the clip, stroked additively and blurred.
+    Bright areas are where vehicles were tracked; nothing is drawn where none were. These are not road
+    edges;
+  - the two excluded below-grade roadways;
+  - the selected vehicles' full recorded paths as faint dots.
+- **Dynamic layer (each video frame):**
+  - **other vehicles:** grey arrowheads pointing along the measured direction of travel over the last
+    0.25 s, with 1 s fading trails. A vehicle moving less than 0.006 nu in that window is drawn as a
+    small square;
+  - **Vehicles A and B:** a glowing travelled path and a large arrowhead;
+  - **alternative scenario:** a dashed "ghost" arrowhead (A′ / B′) at the retimed position;
+  - **crossing point:** a reticle that flashes in a vehicle's colour for 0.5 s after it arrives.
+- **Countdown panel:** "reaches crossing in X s" / "passed crossing" for A, B and any ghost, plus the
+  recorded and alternative gaps. Recorded arrivals come from the event; alternative ones come from
+  `simulateTime`.
+- **Uniform scale:** one scale factor for x and y, so the plane is never stretched.
+  - The whole-junction view frames the 2nd–98th percentile of all tracked positions.
+  - The Interaction view frames the selected pair's paths.
+- **Failed-alignment frames:** no live markers; the banner explains why.
+
+**Uncertainty, stated in the UI:**
+- **Box-centre bias** (median 0.087 nu). It differs per vehicle with height and orientation, so it can
+  move both the crossing location *and* the arrival-time gaps.
+- **Fragmentation:** 173 moving segments, median 3.1 s. In Interaction 2, Vehicle B's segment (586.2)
+  only starts at 11.68 s, so its marker appears late even though its countdown is shown from the start.
+- **Normalized units** (not metres).
+- **Noise grows with distance:** median jitter is about 0.003 nu near the camera and 0.005 nu at the far
+  east edge.
+
+### 3.6 Limitations (Phase 3)
+
+- Desktop-first. The layout targets 1920×1080 and isn't responsive for mobile.
+- Demo assets (about 18 MB) are generated locally and excluded from Git. A deployment needs to ship them
+  (Phase 4 decision).
+- The bird's-eye background is frame 0 rectified. Moving vehicles in it are frozen at t = 0.
+- Overlay boxes are raw tracker output, not the cleaned trajectories.
+
+### Knowledge check (Phase 3)
+
+1. Why is the video, not a JavaScript timer, the master clock? What does `requestVideoFrameCallback` add over `timeupdate`?
+2. How do you draw a road-plane point on frame t of the video, and when must you refuse to?
+3. Why split the bird's-eye canvas into static and dynamic layers?
+4. Why is the speed slider logarithmic?
+5. How does the UI prevent a viewer from thinking the video shows the simulated scenario?
+
+### Interview questions
+
+- "Walk me through what happens between a slider move and the screen updating."
+- "How do you keep the overlays frame-accurate with the video?"
+- "Why no state-management library?" (one screen, one owner of state, props down, callbacks up)
+- "How do you know the TypeScript simulation matches the Python one?"
+
+### 3.7 Flagship: Taiwan perception experience (final visual pass)
+
+**Concept.** "What if every traffic camera could see the world like a self-driving car?" Flagship footage:
+Pexels 9322364 (Taiwan). It is processed with the same pipeline as Villahermosa (`configs/taiwan.json` → `outputs/taiwan/`), with no new models.
+Registration: 470/470 frames OK, landmark p95 2 px. Calibration: vanishing point from north–south lane lines; focal 1830 px
+*estimated* from two vanishing points under a perpendicular-roads assumption (not measured).
+Crossing events: **0**. Every raw path contact is same-lane following (0–6°), so the timing feature is not used here.
+
+**What is computed vs stylized.**
+- *Computed:* every vehicle position, trail and track ID (`scene.json`, pipeline output).
+- *Stylized by hand:* the static map (`configs/taiwan_map.json`). Lane lines, crosswalks, islands and kerbs were traced in
+  reference-frame pixels over a temporal-median background of the footage, then projected into the road plane with the
+  scene's `H_cal` in the browser. It is a schematic for this single intersection, not a survey and not an automatic extraction.
+- *Schematic:* vehicle body shapes and sizes (`SCHEMATIC_SIZE` in `frontend/src/perception/vehicles.ts`) are illustrative, not measured.
+
+**Vehicle orientation (never presented as measured).**
+1. Heading of travel is taken from the vehicle's own displacement over a ±6-sample window. It updates only when the
+   displacement exceeds 0.012 nu, so a stopped car keeps its last reliable heading and is not spun by jitter.
+2. The last heading carries forward into later segments of the same track.
+3. If a track has no movement history, the long axis of its detection box is projected to the plane. The front is unknown,
+   so the vehicle is drawn symmetric with a dashed outline (legend: "Front not determined").
+4. Vehicles are drawn only while tracked. The only filled positions are the pipeline's flagged short-gap interpolations:
+   dropouts of up to 5 missed frames are bridged linearly, and only when registration succeeded on those frames
+   (Taiwan: 22 of 10,555 samples). Longer gaps split the track.
+
+**The tilt.** `frontend/src/perception/view.ts` views the flat road plane from a virtual camera tilted 32°. That is a planar
+projective map, so straight lane lines stay straight. The "roof" is a small screen-space lift for a 2.5D look. Neither is a
+3D reconstruction, and there is no 3D engine.
+
+**Interface.** One `<video>` is always mounted and is the master clock, even when the perception canvas covers it.
+Original footage, detections and the perception scene are three layers over the same clock, so switching never changes
+the timestamp (verified: 2.515 s in all three modes). The scrub bar holds its own value while dragging, because
+programmatic seeks lag the pointer. Keys: Space play/pause, 1/2/3 modes, ←/→ frame step.
+The Villahermosa timing what-if experiment is kept unchanged as a secondary "Timing lab" at `#/timing-lab`.
+
+**Export fix.** Calibration uncertainty in `scene.json` now comes from each scene's config (`calibration.uncertainty`).
+Values not established for a scene export as `null`. Villahermosa's 0.087 nu contact-point offset is no longer applied to
+other scenes (`tests/test_export.py`).
+
+**Wrocław validation (not used).** The 28–42 s excerpt of Pexels 36366105 was processed (`configs/wroclaw.json`). The 34 s bus
+and the sedans diverge. The best contact (bus #74 × car #206) is 28.7° on the road plane: car #206 follows the bus through
+the same turn, not a crossing. Result: 0 events; the criteria were not weakened.

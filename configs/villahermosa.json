@@ -293,6 +293,13 @@
           1079
         ]
       ]
+    },
+    "uncertainty": {
+      "parallel_line_groups": [
+        "paseo_tabasco_parallel"
+      ],
+      "contact_point_offset_nu_p50": 0.087,
+      "note": "shape accurate to a few degrees under the stated assumptions; see docs/LEARNING.md 1.5-1.6"
     }
   },
   "trajectories": {

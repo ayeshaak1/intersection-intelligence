@@ -10,7 +10,8 @@ deployed demo page, LinkedIn video.
 
 | Source | Licence | Process locally | Publish raw clip | Publish annotated video / screenshots / demo | Status |
 |---|---|---|---|---|---|
-| Villahermosa (Commons) | CC BY-SA 4.0 | ✅ | ✅ with attribution, BY-SA | ✅ with attribution; derived media must be CC BY-SA 4.0 | **Proposed primary** |
+| **Taiwan intersection (Pexels 9322364)** | Pexels License | ✅ | ❌ standalone redistribution (keep out of Git) | ⚠️ Transformed demo/annotated media: our reading of the licence, not explicit | **Flagship (selected 2026-12-11)** |
+| Villahermosa (Commons) | CC BY-SA 4.0 | ✅ | ✅ with attribution, BY-SA | ✅ with attribution; derived media must be CC BY-SA 4.0 | Technical reference fixture |
 | Gaithersburg (Commons) | CC BY 4.0 | ✅ | ✅ with attribution | ✅ with attribution, indicate changes | Dev fixture / fallback |
 | Pexels 3121459, 36304379, 40610787 | Pexels License (ToS 2026-10-20) | ✅ | ❌ "Standalone" distribution prohibited (incl. resized/cropped) | ⚠️ Likely OK if transformed into a new work (our reading, not explicit) | Rejected (technical) |
 | Montreal Pie-IX, Chiang Mai (Commons) | CC BY-SA 4.0 | ✅ | ✅ | ✅ BY-SA | Rejected (camera moves) |
@@ -18,7 +19,21 @@ deployed demo page, LinkedIn video.
 | AI City Challenge 2020 | Not stated; password-gated | n/a | ❌ not granted | ❌ not granted | Rejected |
 | Waterloo multi-agent (intersection) | Not stated | n/a | ❌ not granted | ❌ not granted | Rejected |
 
-## Villahermosa — proposed primary
+## Taiwan intersection — flagship footage
+
+- Title: "An aerial view of a busy intersection with cars and trucks". Creator: 友杰 傅 (Pexels).
+- Page: https://www.pexels.com/video/an-aerial-view-of-a-busy-intersection-with-cars-and-trucks-9322364/
+- Licence: Pexels License (https://www.pexels.com/license/). Free to use and modify; attribution not required
+  (given anyway); no selling of unaltered copies; no redistribution on other stock platforms. The raw file
+  stays out of Git; the repository links to the source instead.
+- File used: 1920x1080, 29.97 fps, 471 frames (15.7 s), unmodified Pexels download, stored as
+  `data/raw/pexels/taiwan_9322364_1080p.mp4`.
+- Download: `curl -L -o data/raw/pexels/taiwan_9322364_1080p.mp4 "https://videos.pexels.com/video-files/9322364/9322364-hd_1920_1080_30fps.mp4"`
+- **Public hosting: undecided.** A deployed demo would serve this MP4. The licence forbids stand-alone redistribution, and re-encoding it does not by itself settle that question. Decide before any deployment (see HANDOFF.md, release status).
+- Derived static map: `configs/taiwan_map.json` is a hand-traced schematic of this intersection, drawn over the footage (a transformed derivative; the footage itself is not redistributed).
+- Credit line: *Footage: "An aerial view of a busy intersection with cars and trucks" by 友杰 傅, Pexels (Pexels License). Annotated and reconstructed by Intersection Intelligence.*
+
+## Villahermosa — technical reference fixture
 
 - Title: "Ruiz Cortines y Paseo Tabasco" — drone video of the intersection of Boulevard Adolfo
   Ruiz Cortines and Paseo Tabasco, Villahermosa, Tabasco, Mexico (recorded 2024-09-09).

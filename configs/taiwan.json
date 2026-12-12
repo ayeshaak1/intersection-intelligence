@@ -1,0 +1,316 @@
+{
+  "name": "taiwan",
+  "video": "data/raw/pexels/taiwan_9322364_1080p.mp4",
+  "output_dir": "outputs/taiwan",
+  "source": {
+    "type": "observed",
+    "title": "An aerial view of a busy intersection with cars and trucks",
+    "author": "友杰 傅 (Pexels)",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "url": "https://www.pexels.com/video/an-aerial-view-of-a-busy-intersection-with-cars-and-trucks-9322364/",
+    "modifications": "Unmodified 1920x1080 30 fps file from Pexels; registered to a reference frame, annotated with detections and trajectories. Raw footage is not redistributed in the repository."
+  },
+  "detection": {
+    "weights": "yolo11n.pt",
+    "imgsz": 1280,
+    "conf": 0.1,
+    "iou": 0.7,
+    "classes": {
+      "0": "person",
+      "1": "bicycle",
+      "2": "car",
+      "3": "motorcycle",
+      "5": "bus",
+      "7": "truck"
+    }
+  },
+  "tracking": {
+    "tracker_type": "bytetrack",
+    "track_high_thresh": 0.25,
+    "track_low_thresh": 0.1,
+    "new_track_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.8,
+    "fuse_score": true
+  },
+  "registration": {
+    "reference_frame": 0,
+    "scale": 0.5,
+    "n_features": 4000,
+    "ransac_reproj_px": 2.0,
+    "mask_detections": true,
+    "box_mask_margin_px": 6,
+    "static_exclusion_polygons_px": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          380,
+          0
+        ],
+        [
+          380,
+          250
+        ],
+        [
+          0,
+          250
+        ]
+      ]
+    ],
+    "min_inliers": 100,
+    "min_inlier_ratio": 0.25,
+    "max_median_residual_px": 3.0,
+    "max_scale_change": 0.25,
+    "max_corner_shift_px": 250,
+    "landmarks_px": [
+      [
+        "north_island_tip",
+        [
+          1120,
+          282
+        ]
+      ],
+      [
+        "east_island_corner",
+        [
+          1303,
+          455
+        ]
+      ],
+      [
+        "west_island_tip",
+        [
+          327,
+          375
+        ]
+      ],
+      [
+        "north_lane_arrow",
+        [
+          910,
+          285
+        ]
+      ],
+      [
+        "bike_box_corner",
+        [
+          1330,
+          478
+        ]
+      ],
+      [
+        "south_box_corner",
+        [
+          558,
+          978
+        ]
+      ],
+      [
+        "west_stopline_box_corner",
+        [
+          535,
+          640
+        ]
+      ],
+      [
+        "east_lane_arrow",
+        [
+          1160,
+          800
+        ]
+      ]
+    ],
+    "landmark_min_ncc": 0.7
+  },
+  "calibration": {
+    "method": "vanishing_point",
+    "contact_point": "center",
+    "focal_px": 1830,
+    "focal_px_sensitivity": [
+      1600,
+      2200
+    ],
+    "principal_point_px": null,
+    "parallel_lines_px": [
+      [
+        [
+          735,
+          299
+        ],
+        [
+          945,
+          0
+        ]
+      ],
+      [
+        [
+          875,
+          299
+        ],
+        [
+          1062,
+          0
+        ]
+      ],
+      [
+        [
+          380,
+          1010
+        ],
+        [
+          544,
+          740
+        ]
+      ]
+    ],
+    "parallel_lines_note": "North-south road: two north-leg lane lines and one south-leg dashed lane line (parallel on the road).",
+    "focal_px_note": "Not measured. 1830 px = two-vanishing-point estimate assuming the north-south and east-west roads are perpendicular; sensitivity 1600-2200.",
+    "reference_points_px": [
+      [
+        735,
+        299
+      ],
+      [
+        544,
+        740
+      ]
+    ],
+    "reference_points_plane": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "reference_points_note": "Origin = north-leg lane line at the stop bar; (0,1) = top of the south-leg dashed lane line. 1 nu = their distance. Not metric.",
+    "validation_lines_px": {
+      "north_south_parallel": [
+        [
+          [
+            735,
+            299
+          ],
+          [
+            945,
+            0
+          ]
+        ],
+        [
+          [
+            875,
+            299
+          ],
+          [
+            1062,
+            0
+          ]
+        ],
+        [
+          [
+            380,
+            1010
+          ],
+          [
+            544,
+            740
+          ]
+        ]
+      ],
+      "east_west_parallel": [
+        [
+          [
+            1164,
+            525
+          ],
+          [
+            1919,
+            638
+          ]
+        ],
+        [
+          [
+            1167,
+            772
+          ],
+          [
+            1919,
+            922
+          ]
+        ],
+        [
+          [
+            1020,
+            883
+          ],
+          [
+            1870,
+            1079
+          ]
+        ],
+        [
+          [
+            983,
+            956
+          ],
+          [
+            1453,
+            1079
+          ]
+        ]
+      ]
+    },
+    "assumption": "Pinhole camera, principal point at image centre, no lens distortion, zero roll, focal length 1830 px estimated (not measured); road locally planar.",
+    "roi_polygon_px": [
+      [
+        0,
+        0
+      ],
+      [
+        1919,
+        0
+      ],
+      [
+        1919,
+        1079
+      ],
+      [
+        0,
+        1079
+      ]
+    ],
+    "exclusion_polygons_px": {},
+    "uncertainty": {
+      "parallel_line_groups": [
+        "north_south_parallel",
+        "east_west_parallel"
+      ],
+      "contact_point_offset_nu_p50": null,
+      "note": "focal length estimated (two vanishing points, perpendicular roads assumed), not measured; contact-point offset not established for this scene"
+    }
+  },
+  "trajectories": {
+    "max_interp_gap_frames": 5,
+    "smoothing_window": 7,
+    "min_duration_s": 1.0,
+    "min_travel_plane": 0.05,
+    "edge_margin_px": 4,
+    "moving_min_displacement_plane": 0.15
+  },
+  "crossings": {
+    "min_angle_deg": 30.0,
+    "endpoint_exclusion_s": 0.5,
+    "heading_window_s": 0.5,
+    "dedup_nu": 0.05,
+    "dedup_s": 0.5,
+    "max_gap_s": 30.0,
+    "moving_only": true,
+    "_note": "heuristics, not validated thresholds; see docs/LEARNING.md Phase 2"
+  }
+}

@@ -21,6 +21,21 @@ def _flat(H):
     return None if H is None else [round(float(v), 9) for v in np.asarray(H).ravel()]
 
 
+def calibration_uncertainty(cal_cfg: dict, cal: dict) -> dict:
+    """Scene-specific calibration uncertainty, read from the scene config (calibration.uncertainty).
+
+    Values that were not established for a scene are exported as None (unknown), never borrowed
+    from another scene."""
+    u = cal_cfg.get("uncertainty", {})
+    out = {"focal_px_assumed": cal.get("focal_px"),
+           "focal_px_sensitivity_range": list(cal.get("H_cal_sensitivity", {}).keys())}
+    for group in u.get("parallel_line_groups", []):
+        out[f"{group}_lines"] = cal.get("validation", {}).get(group)
+    out["contact_point_offset_nu_p50"] = u.get("contact_point_offset_nu_p50")
+    out["note"] = u.get("note", "scene-specific uncertainty not established; unknown values are null")
+    return out
+
+
 def export_scene(cfg: dict) -> pathlib.Path:
     o = cfg["_out"]
     raw = read_json(o / "raw_tracking.json")
@@ -71,11 +86,7 @@ def export_scene(cfg: dict) -> pathlib.Path:
                         "H_cal": _flat(cal["H_cal"]), "H_cal_inv": _flat(cal["H_cal_inv"]),
                         "assumption": cal["assumption"], "contact_point": cal["contact_point"],
                         "units": "nu (normalized road-plane unit); NOT metres. No speeds or distances in physical units are derivable.",
-                        "uncertainty": {"focal_px_assumed": cal.get("focal_px"),
-                                        "focal_px_sensitivity_range": list(cal.get("H_cal_sensitivity", {}).keys()),
-                                        "paseo_tabasco_parallel_lines": cal["validation"].get("paseo_tabasco_parallel"),
-                                        "contact_point_offset_nu_p50": 0.087,
-                                        "note": "shape accurate to a few degrees under the stated assumptions; see docs/LEARNING.md 1.5-1.6"},
+                        "uncertainty": calibration_uncertainty(cfg["calibration"], cal),
                         "validation": cal["validation"], "focal_px": cal.get("focal_px"),
                         "roi_polygon_px": cal["roi_polygon_px"], "exclusion_polygons_px": excl,
                         "roi_polygon_nu": np.round(roi_nu, 4).tolist(), "exclusion_polygons_nu": excl_nu,

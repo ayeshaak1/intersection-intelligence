@@ -1,0 +1,197 @@
+{
+  "name": "wroclaw",
+  "video": "data/raw/pexels/wroclaw_36366105_t28-42s.mp4",
+  "output_dir": "outputs/wroclaw",
+  "source": {
+    "title": "Busy urban intersection in Wroclaw, Poland",
+    "author": "SHOX ART (Pexels)",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "url": "https://www.pexels.com/video/busy-urban-intersection-in-wroclaw-poland-36366105/",
+    "modifications": "Excerpt 28.0-42.0 s (source frames 1678-2516 at 59.94 fps) re-encoded for local processing; timestamps in outputs are relative to the excerpt start (add 28.0 s for source time). Not redistributed in the repo.",
+    "excerpt_start_s": 28.0
+  },
+  "detection": {
+    "weights": "yolo11n.pt",
+    "imgsz": 1280,
+    "conf": 0.1,
+    "iou": 0.7,
+    "classes": {
+      "0": "person",
+      "1": "bicycle",
+      "2": "car",
+      "3": "motorcycle",
+      "5": "bus",
+      "7": "truck"
+    }
+  },
+  "tracking": {
+    "tracker_type": "bytetrack",
+    "track_high_thresh": 0.25,
+    "track_low_thresh": 0.1,
+    "new_track_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.8,
+    "fuse_score": true
+  },
+  "registration": {
+    "reference_frame": 0,
+    "scale": 0.5,
+    "n_features": 4000,
+    "ransac_reproj_px": 2.0,
+    "mask_detections": true,
+    "box_mask_margin_px": 6,
+    "static_exclusion_polygons_px": [],
+    "min_inliers": 100,
+    "min_inlier_ratio": 0.25,
+    "max_median_residual_px": 3.0,
+    "max_scale_change": 0.25,
+    "max_corner_shift_px": 250,
+    "landmarks_px": {},
+    "landmark_min_ncc": 0.7
+  },
+  "calibration": {
+    "method": "vanishing_point",
+    "contact_point": "center",
+    "focal_px": 1660,
+    "focal_px_sensitivity": [
+      1200,
+      2400
+    ],
+    "principal_point_px": null,
+    "parallel_lines_px": [
+      [
+        [
+          380,
+          100
+        ],
+        [
+          700,
+          370
+        ]
+      ],
+      [
+        [
+          410,
+          100
+        ],
+        [
+          760,
+          335
+        ]
+      ],
+      [
+        [
+          330,
+          110
+        ],
+        [
+          452,
+          318
+        ]
+      ]
+    ],
+    "parallel_lines_note": "two tram rails + road-edge line of the west approach (upper left); they meet at ~(265,3)",
+    "focal_px_note": "VP from two tram rails and the road-edge line of the west approach (upper left), which meet at ~(265,3). Only one VP group is reliable: the approach curves lower in the frame, so focal 1660 px (~60 deg HFOV) is ASSUMED, not estimated; sensitivity 1200-2400 px.",
+    "reference_points_px": [
+      [
+        330,
+        110
+      ],
+      [
+        452,
+        318
+      ]
+    ],
+    "reference_points_plane": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "reference_points_note": "two points on the west-approach road-edge line define the normalized unit (nu); not metres",
+    "validation_lines_px": {
+      "west_approach_parallel": [
+        [
+          [
+            380,
+            100
+          ],
+          [
+            700,
+            370
+          ]
+        ],
+        [
+          [
+            410,
+            100
+          ],
+          [
+            760,
+            335
+          ]
+        ],
+        [
+          [
+            330,
+            110
+          ],
+          [
+            452,
+            318
+          ]
+        ]
+      ]
+    },
+    "assumption": "Pinhole camera, principal point at image centre, no lens distortion, zero roll, focal length 1660 px ASSUMED (~60 deg HFOV, no second vanishing direction available); road locally planar.",
+    "roi_polygon_px": [
+      [
+        0,
+        90
+      ],
+      [
+        1919,
+        90
+      ],
+      [
+        1919,
+        1079
+      ],
+      [
+        0,
+        1079
+      ]
+    ],
+    "exclusion_polygons_px": {},
+    "uncertainty": {
+      "parallel_line_groups": [
+        "west_approach_parallel"
+      ],
+      "contact_point_offset_nu_p50": null,
+      "note": "single VP group; focal length assumed; contact-point offset not established for this scene"
+    }
+  },
+  "trajectories": {
+    "max_interp_gap_frames": 5,
+    "smoothing_window": 7,
+    "min_duration_s": 1.0,
+    "min_travel_plane": 0.05,
+    "edge_margin_px": 4,
+    "moving_min_displacement_plane": 0.15
+  },
+  "crossings": {
+    "min_angle_deg": 30.0,
+    "endpoint_exclusion_s": 0.5,
+    "heading_window_s": 0.5,
+    "dedup_nu": 0.05,
+    "dedup_s": 0.5,
+    "max_gap_s": 30.0,
+    "moving_only": true,
+    "_note": "heuristics, not validated thresholds; see docs/LEARNING.md Phase 2"
+  }
+}
