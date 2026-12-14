@@ -29,7 +29,7 @@ deployed demo page, LinkedIn video.
 - File used: 1920x1080, 29.97 fps, 471 frames (15.7 s), unmodified Pexels download, stored as
   `data/raw/pexels/taiwan_9322364_1080p.mp4`.
 - Download: `curl -L -o data/raw/pexels/taiwan_9322364_1080p.mp4 "https://videos.pexels.com/video-files/9322364/9322364-hd_1920_1080_30fps.mp4"`
-- **Public hosting: undecided.** A deployed demo would serve this MP4. The licence forbids stand-alone redistribution, and re-encoding it does not by itself settle that question. Decide before any deployment (see HANDOFF.md, release status).
+- **Public hosting: undecided.** A deployed demo would serve this MP4. The licence forbids stand-alone redistribution, and re-encoding it does not by itself settle that question. Decide before any deployment.
 - Derived static map: `configs/taiwan_map.json` is a hand-traced schematic of this intersection, drawn over the footage (a transformed derivative; the footage itself is not redistributed).
 - Credit line: *Footage: "An aerial view of a busy intersection with cars and trucks" by 友杰 傅, Pexels (Pexels License). Annotated and reconstructed by Intersection Intelligence.*
 

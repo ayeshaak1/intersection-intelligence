@@ -53,7 +53,8 @@ point-arrival time gap, not post-encroachment time, time-to-collision, a collisi
 ## Run it
 
 Requirements: Python 3.11, Node 20+. Each scene takes a few minutes of CPU time.
-Paths below are for Windows; on macOS/Linux use `.venv/bin/python`.
+The commands below are for a Bash shell (on Windows, use Git Bash). They use the Windows virtual environment
+path `.venv/Scripts/python.exe`; on macOS/Linux, use `.venv/bin/python` instead.
 
 ```bash
 python -m venv .venv

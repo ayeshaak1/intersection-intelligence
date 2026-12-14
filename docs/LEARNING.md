@@ -132,7 +132,7 @@ frame by frame for identity continuity) so that claims about selected trajectori
 backed by evidence.
 
 > Scope note (added in Phase 0B): Phase 0 assumed a turning-movement counting tool. The
-> authoritative brief (`PROJECT_BRIEF.md`) makes crossing trajectories, arrival gaps and
+> authoritative project brief makes crossing trajectories, arrival gaps and
 > the what-if dashboard the product. Counts are optional extensions.
 
 ### 0.9 Licensing notes
@@ -171,7 +171,7 @@ backed by evidence.
 
 ### 0B.1 Purpose
 
-The product is now defined: **Reconstruct → Replay → Rewrite** (see `PROJECT_BRIEF.md`).
+The product is now defined: **Reconstruct → Replay → Rewrite**, as set out in the project brief.
 Phase 0B asks a sharper question than Phase 0. A stable camera and good detections are not
 enough. The footage must contain **real, reliably tracked pairs of trajectories that cross**,
 otherwise there is nothing for the crossing analysis or the simulation to work on.
